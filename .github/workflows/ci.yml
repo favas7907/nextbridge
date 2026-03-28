@@ -1,0 +1,68 @@
+name: NextBridge CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-test:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: testpass
+          MYSQL_DATABASE: nextbridge_test
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
+
+    steps:
+      - uses: actions/checkout@v3
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          cd backend
+          pip install -r requirements.txt
+      - name: Run migrations
+        env:
+          SECRET_KEY: test-secret-key
+          DEBUG: True
+          DB_NAME: nextbridge_test
+          DB_USER: root
+          DB_PASSWORD: testpass
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+        run: |
+          cd backend
+          python manage.py migrate
+      - name: Run tests
+        env:
+          SECRET_KEY: test-secret-key
+          DEBUG: True
+          DB_NAME: nextbridge_test
+          DB_USER: root
+          DB_PASSWORD: testpass
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+        run: |
+          cd backend
+          python manage.py test
+
+  frontend-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-node@v3
+        with:
+          node-version: '18'
+      - name: Install & lint
+        run: |
+          cd frontend
+          npm install
+          npm run lint

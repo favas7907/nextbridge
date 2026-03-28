@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: nextbridge-backend
+    env: python
+    buildCommand: |
+      pip install -r requirements.txt
+      python manage.py collectstatic --noinput
+      python manage.py migrate
+    startCommand: gunicorn config.wsgi:application
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings_production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: DB_NAME
+        fromDatabase:
+          name: nextbridge-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: nextbridge-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: nextbridge-db
+          property: password
+      - key: DB_HOST
+        fromDatabase:
+          name: nextbridge-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: nextbridge-db
+          property: port
+
+databases:
+  - name: nextbridge-db
+    databaseName: nextbridge_db
+    user: nextbridge_user
